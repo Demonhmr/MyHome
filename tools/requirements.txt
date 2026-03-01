@@ -1,0 +1,2 @@
+# Simulator dependencies
+paho-mqtt>=1.6.0
