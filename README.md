@@ -15,6 +15,8 @@
 определяется по LWT и watchdog-таймауту (30 с без данных). Интерфейс получает
 обновления в реальном времени по WebSocket.
 
+📖 **Подробная инструкция по запуску (продакшен, разработка, прошивка железа): [docs/SETUP.md](docs/SETUP.md)**
+
 ## Запуск в продакшене (Docker)
 
 ```bash
@@ -62,6 +64,7 @@ MyHome/
 ├── firmware/       # PlatformIO прошивки (ESP32): sensor_dht, relay_module
 ├── tools/          # Эмулятор устройств
 ├── deploy/         # Конфиг Mosquitto
+├── docs/           # Инструкция по запуску (SETUP.md)
 ├── Dockerfile      # Образ хаба (frontend + backend)
 └── docker-compose.yml
 ```
