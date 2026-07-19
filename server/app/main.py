@@ -7,12 +7,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import init_db
-from app.routers import devices, rooms, widgets, system
+from app.routers import devices, rooms, system
 from app.services.mqtt_service import mqtt_service
 from app.ws.handler import ws_manager
 
@@ -48,11 +49,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS — allow frontend dev server
+# CORS — allow frontend dev server (no cookies are used, so no credentials)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -61,8 +61,14 @@ app.add_middleware(
 
 app.include_router(devices.router)
 app.include_router(rooms.router)
-app.include_router(widgets.router)
 app.include_router(system.router)
+
+
+# ── Health check ─────────────────────────────────────────────────────────────
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
 
 
 # ── WebSocket ────────────────────────────────────────────────────────────────
@@ -79,15 +85,19 @@ async def websocket_endpoint(ws: WebSocket):
         ws_manager.disconnect(ws)
 
 
-# ── Static files (built React app) ──────────────────────────────────────────
+# ── Static files (built React app) with SPA fallback ────────────────────────
+# Any non-API path that doesn't match a real file serves index.html, so
+# client-side routes like /admin survive a page refresh.
 
-static_dir = Path(settings.STATIC_DIR)
+static_dir = Path(settings.STATIC_DIR).resolve()
 if static_dir.exists():
-    app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+    assets_dir = static_dir / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
-
-# ── Health check ─────────────────────────────────────────────────────────────
-
-@app.get("/health")
-async def health():
-    return {"status": "ok"}
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa(full_path: str):
+        candidate = (static_dir / full_path).resolve()
+        if full_path and candidate.is_file() and candidate.is_relative_to(static_dir):
+            return FileResponse(candidate)
+        return FileResponse(static_dir / "index.html")

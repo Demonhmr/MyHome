@@ -11,6 +11,9 @@ venv/
 node_modules/
 dist/
 
+# Built frontend (vite outDir)
+server/static/
+
 # IDE
 .vscode/
 .idea/

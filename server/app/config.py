@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     MQTT_BROKER_PORT: int = 1883
     MQTT_TOPIC_PREFIX: str = "myhome"
 
+    # Devices are marked offline when silent for this long (seconds)
+    DEVICE_OFFLINE_TIMEOUT: int = 30
+    WATCHDOG_INTERVAL: int = 10
+
     # Server
     HOST: str = "0.0.0.0"
     PORT: int = 8000

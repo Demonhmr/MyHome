@@ -57,6 +57,13 @@ void setupWiFi() {
     Serial.println(WiFi.localIP());
 }
 
+void ensureWiFi() {
+    if (WiFi.status() == WL_CONNECTED) return;
+    Serial.println("WiFi lost, reconnecting...");
+    WiFi.disconnect();
+    setupWiFi();
+}
+
 // ── MQTT Callback ───────────────────────────────────────────────────────────
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
     String msg;
@@ -117,6 +124,7 @@ void setup() {
 
 // ── Loop ────────────────────────────────────────────────────────────────────
 void loop() {
+    ensureWiFi();
     if (!mqtt.connected()) {
         connectMQTT();
     }

@@ -1,2 +1,2 @@
 # Simulator dependencies
-paho-mqtt>=1.6.0
+paho-mqtt>=2.0.0

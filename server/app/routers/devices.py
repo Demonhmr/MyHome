@@ -1,10 +1,12 @@
 """
 MyHome — Devices API router.
 CRUD operations for IoT devices + command dispatch.
+
+Path parameter `id` is the numeric database key; the string `device_id`
+field is the device's MQTT identifier.
 """
 
 import logging
-from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models import Device
 from app.schemas import DeviceCreate, DeviceUpdate, DeviceResponse, DeviceCommand
+from app.services.mqtt_service import mqtt_service, MQTTNotConnectedError
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/devices", tags=["devices"])
@@ -23,9 +26,9 @@ async def list_devices(db: AsyncSession = Depends(get_db)):
     return result.scalars().all()
 
 
-@router.get("/{device_id}", response_model=DeviceResponse)
-async def get_device(device_id: int, db: AsyncSession = Depends(get_db)):
-    device = await db.get(Device, device_id)
+@router.get("/{id}", response_model=DeviceResponse)
+async def get_device(id: int, db: AsyncSession = Depends(get_db)):
+    device = await db.get(Device, id)
     if not device:
         raise HTTPException(status_code=404, detail="Device not found")
     return device
@@ -33,7 +36,6 @@ async def get_device(device_id: int, db: AsyncSession = Depends(get_db)):
 
 @router.post("", response_model=DeviceResponse, status_code=201)
 async def create_device(data: DeviceCreate, db: AsyncSession = Depends(get_db)):
-    # Check uniqueness
     existing = await db.execute(select(Device).where(Device.device_id == data.device_id))
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=409, detail=f"Device '{data.device_id}' already exists")
@@ -46,14 +48,13 @@ async def create_device(data: DeviceCreate, db: AsyncSession = Depends(get_db)):
     return device
 
 
-@router.put("/{device_id}", response_model=DeviceResponse)
-async def update_device(device_id: int, data: DeviceUpdate, db: AsyncSession = Depends(get_db)):
-    device = await db.get(Device, device_id)
+@router.put("/{id}", response_model=DeviceResponse)
+async def update_device(id: int, data: DeviceUpdate, db: AsyncSession = Depends(get_db)):
+    device = await db.get(Device, id)
     if not device:
         raise HTTPException(status_code=404, detail="Device not found")
 
-    update_data = data.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
+    for key, value in data.model_dump(exclude_unset=True).items():
         setattr(device, key, value)
 
     await db.commit()
@@ -61,9 +62,9 @@ async def update_device(device_id: int, data: DeviceUpdate, db: AsyncSession = D
     return device
 
 
-@router.delete("/{device_id}", status_code=204)
-async def delete_device(device_id: int, db: AsyncSession = Depends(get_db)):
-    device = await db.get(Device, device_id)
+@router.delete("/{id}", status_code=204)
+async def delete_device(id: int, db: AsyncSession = Depends(get_db)):
+    device = await db.get(Device, id)
     if not device:
         raise HTTPException(status_code=404, detail="Device not found")
 
@@ -71,14 +72,15 @@ async def delete_device(device_id: int, db: AsyncSession = Depends(get_db)):
     await db.commit()
 
 
-@router.post("/{device_id}/command")
-async def send_command(device_id: int, cmd: DeviceCommand, db: AsyncSession = Depends(get_db)):
+@router.post("/{id}/command")
+async def send_command(id: int, cmd: DeviceCommand, db: AsyncSession = Depends(get_db)):
     """Send a command to a device via MQTT."""
-    device = await db.get(Device, device_id)
+    device = await db.get(Device, id)
     if not device:
         raise HTTPException(status_code=404, detail="Device not found")
 
-    # Import here to avoid circular dependency
-    from app.services.mqtt_service import mqtt_service
-    await mqtt_service.send_command(device.device_id, cmd.model_dump())
+    try:
+        await mqtt_service.send_command(device.device_id, cmd.model_dump())
+    except MQTTNotConnectedError:
+        raise HTTPException(status_code=503, detail="MQTT broker is not connected")
     return {"status": "sent", "device_id": device.device_id, "command": cmd.model_dump()}

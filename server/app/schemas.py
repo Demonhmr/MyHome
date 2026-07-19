@@ -38,7 +38,7 @@ class DeviceResponse(BaseModel):
 
 
 class DeviceCommand(BaseModel):
-    action: str  # "on", "off", "set"
+    action: str  # "on", "off", "toggle", "set"
     value: str | int | float | None = None
 
 
@@ -61,36 +61,6 @@ class RoomResponse(BaseModel):
     name: str
     icon: str
     sort_order: int
-
-    model_config = {"from_attributes": True}
-
-
-# ── Widget ───────────────────────────────────────────────────────────────────
-
-class WidgetCreate(BaseModel):
-    device_id: int
-    widget_type: str = Field(..., max_length=32)
-    title: str = Field(..., max_length=128)
-    config: dict | None = None
-    sort_order: int = 0
-    room_id: int | None = None
-
-
-class WidgetUpdate(BaseModel):
-    title: str | None = None
-    config: dict | None = None
-    sort_order: int | None = None
-    room_id: int | None = None
-
-
-class WidgetResponse(BaseModel):
-    id: int
-    device_id: int
-    widget_type: str
-    title: str
-    config: dict | None
-    sort_order: int
-    room_id: int | None
 
     model_config = {"from_attributes": True}
 

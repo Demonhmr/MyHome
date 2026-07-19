@@ -17,7 +17,7 @@ async function request(url, options = {}) {
     return res.json()
 }
 
-// Devices
+// Devices (id = numeric DB key)
 export const fetchDevices = () => request('/devices')
 export const createDevice = (data) => request('/devices', { method: 'POST', body: JSON.stringify(data) })
 export const updateDevice = (id, data) => request(`/devices/${id}`, { method: 'PUT', body: JSON.stringify(data) })
@@ -29,12 +29,6 @@ export const fetchRooms = () => request('/rooms')
 export const createRoom = (data) => request('/rooms', { method: 'POST', body: JSON.stringify(data) })
 export const updateRoom = (id, data) => request(`/rooms/${id}`, { method: 'PUT', body: JSON.stringify(data) })
 export const deleteRoom = (id) => request(`/rooms/${id}`, { method: 'DELETE' })
-
-// Widgets
-export const fetchWidgets = () => request('/widgets')
-export const createWidget = (data) => request('/widgets', { method: 'POST', body: JSON.stringify(data) })
-export const updateWidget = (id, data) => request(`/widgets/${id}`, { method: 'PUT', body: JSON.stringify(data) })
-export const deleteWidget = (id) => request(`/widgets/${id}`, { method: 'DELETE' })
 
 // System
 export const fetchSystemStatus = () => request('/system/status')

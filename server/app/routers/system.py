@@ -12,6 +12,7 @@ from app.database import get_db
 from app.models import Device
 from app.schemas import SystemStatus
 from app.config import settings
+from app.services.mqtt_service import mqtt_service
 
 router = APIRouter(prefix="/api/system", tags=["system"])
 
@@ -24,8 +25,6 @@ async def system_status(db: AsyncSession = Depends(get_db)):
     online = (await db.execute(
         select(func.count(Device.id)).where(Device.is_online == True)
     )).scalar() or 0
-
-    from app.services.mqtt_service import mqtt_service
 
     return SystemStatus(
         app_name=settings.APP_NAME,
